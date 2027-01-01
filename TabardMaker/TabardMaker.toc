@@ -19,6 +19,8 @@
 ## AddonCompartmentFuncOnLeave: TabardMaker_OnAddonCompartmentLeave
 ## SavedVariables: TabardMakerDB
 ## X-License: MIT
+## X-Curse-Project-ID: 1926976
+## X-Wago-ID: aNDDy2No
 
 Locales\enUS.lua
 Locales\frFR.lua
