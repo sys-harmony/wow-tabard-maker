@@ -1,0 +1,5 @@
+<Bindings>
+    <Binding name="TABARDMAKER_TOGGLE" header="TABARDMAKER">
+        TabardMaker_Toggle()
+    </Binding>
+</Bindings>
