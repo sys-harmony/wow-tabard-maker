@@ -1,15 +1,15 @@
 ## Interface: 16001
 ## Title: Tabard Maker
-## Notes: Design guild tabards, see them on your own character and share them in the chat.
-## Notes-frFR: Crée des tabards de guilde, vois-les sur ton propre personnage et partage-les dans le chat.
-## Notes-deDE: Entwirf Gildenwappenröcke, sieh sie an deinem eigenen Charakter und teile sie im Chat.
-## Notes-esES: Diseña tabardos de hermandad, míralos en tu propio personaje y compártelos en el chat.
-## Notes-esMX: Diseña tabardos de hermandad, míralos en tu propio personaje y compártelos en el chat.
-## Notes-itIT: Crea tabard di gilda, guardali sul tuo personaggio e condividili in chat.
-## Notes-ptBR: Crie tabardos de guilda, veja-os no seu próprio personagem e compartilhe-os no bate-papo.
-## Notes-ruRU: Создавайте гильдейские накидки, примеряйте их на своего персонажа и делитесь ими в чате.
-## Notes-koKR: 길드 휘장을 디자인하고, 내 캐릭터에게 입혀 보고, 대화창에서 공유하세요.
-## Notes-zhTW: 設計公會外袍，直接穿在自己的角色身上預覽，並在聊天中分享。
+## Notes: Design guild tabards anywhere, try them on and share them in the chat.
+## Notes-frFR: Crée des tabards de guilde n'importe où, essaie-les et partage-les dans le chat.
+## Notes-deDE: Entwirf überall Gildenwappenröcke, probiere sie an und teile sie im Chat.
+## Notes-esES: Diseña tabardos de hermandad en cualquier lugar, pruébatelos y compártelos en el chat.
+## Notes-esMX: Diseña tabardos de hermandad en cualquier lugar, pruébatelos y compártelos en el chat.
+## Notes-itIT: Crea tabard di gilda ovunque, provali e condividili in chat.
+## Notes-ptBR: Crie tabardos de guilda em qualquer lugar, experimente-os e compartilhe-os no bate-papo.
+## Notes-ruRU: Создавайте гильдейские накидки где угодно, примеряйте их и делитесь ими в чате.
+## Notes-koKR: 어디서나 길드 휘장을 디자인하고, 입혀 보고, 대화창에서 공유하세요.
+## Notes-zhTW: 隨處設計公會外袍，立即試穿，並在聊天中分享。
 ## Author: sys-harmony
 ## Version: @project-version@
 ## Category: Guild

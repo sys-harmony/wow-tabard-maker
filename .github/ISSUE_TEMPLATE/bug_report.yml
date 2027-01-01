@@ -1,5 +1,5 @@
 name: Bug report
-description: The character does not show, a tabard is wrong, or something looks off.
+description: A tabard is wrong, the vendor's window misbehaves, or something looks off.
 labels: [bug]
 body:
   - type: markdown
@@ -9,7 +9,7 @@ body:
     id: what
     attributes:
       label: What happened, and what you expected instead
-      placeholder: 'For example: "my character does not show", "the link does nothing".'
+      placeholder: 'For example: "the emblem has the wrong color", "the link does nothing".'
     validations:
       required: true
   - type: dropdown
@@ -18,7 +18,7 @@ body:
       label: What you were doing
       multiple: true
       options:
-        - Looking at my character
+        - Looking at the dummy
         - Choosing an emblem, a border or a color
         - Comparing side by side
         - Saving or loading a tabard
