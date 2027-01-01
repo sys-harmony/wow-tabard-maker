@@ -29,7 +29,7 @@ function ns.Refresh()
     if tab == "create" then ns.RefreshPickers() else ns.RefreshWardrobe() end
     for button, usable in pairs({ [window.Undo] = ns.CanUndo(), [window.Redo] = ns.CanRedo() }) do
         button:SetEnabled(usable)
-        button:SetAlpha(usable and 1 or .35)
+        button:SetAlpha(usable and 1 or .5)
     end
 end
 
