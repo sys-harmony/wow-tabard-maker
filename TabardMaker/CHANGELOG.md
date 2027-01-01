@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0-beta (2027-01-01)
+
+- **A tailor's dummy wears your tabard.** Away from the vendor, the game does not dress your character in a design: 0.1.0 showed it without a tabard. The dummy shows the whole tabard, front and back, anywhere, and even when you are dead. Side by side, there are three.
+- **Your character wears it at the vendor.** Talk to a tabard vendor and Tabard Maker opens instead of the game's window, with your design on your own character. Drag to turn it.
+- **Buy from Tabard Maker.** The button shows the price and asks before buying. Only a guild master can buy.
+- **The game's window stays one click away.** A button brings it back, and a new option keeps it. If Tabard Studio is on, it keeps the vendor's window.
+
 ## 0.1.0-beta (2027-01-01)
 
 First version. If your character does not show, the tabard is laid flat instead: please send what `/tabardmaker debug` prints.
