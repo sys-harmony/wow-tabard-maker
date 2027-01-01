@@ -1,8 +1,8 @@
 # Changelog
 
-## 0.1.0-beta (unreleased)
+## 0.1.0-beta (2027-01-01)
 
-First version.
+First version. If your character does not show, the tabard is laid flat instead: please send what `/tabardmaker debug` prints.
 
 - **On your own character.** Every tabard you design is shown on your character in 3D: turn it, zoom in, look at its back.
 - **Everything in sight.** 196 emblems sorted by theme, 6 borders and every color of the game, one click away.
