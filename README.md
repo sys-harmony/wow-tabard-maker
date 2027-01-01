@@ -5,12 +5,13 @@
 <p align="center">
   <a href="https://github.com/sys-harmony/wow-tabard-maker/actions/workflows/tests.yml"><img src="https://github.com/sys-harmony/wow-tabard-maker/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
   <a href="https://github.com/sys-harmony/wow-tabard-maker/releases"><img src="https://img.shields.io/github/v/release/sys-harmony/wow-tabard-maker?include_prereleases&sort=semver" alt="Latest release"></a>
+  <a href="https://www.curseforge.com/wow/addons/tabard-maker"><img src="https://img.shields.io/curseforge/dt/1926976?label=CurseForge" alt="CurseForge downloads"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/sys-harmony/wow-tabard-maker" alt="MIT license"></a>
 </p>
 
 **Tabard Maker** designs guild tabards for **World of Warcraft: Forever**, anywhere in the world, and shows them on your own character. Every emblem, border and color is in sight, three ideas can stand side by side, and a click proposes one to the guild. Nothing else, and in 9 languages.
 
-Get it from the [Releases](../../releases) page. Public beta: versions are `0.x.y-beta`.
+Get it on [CurseForge](https://www.curseforge.com/wow/addons/tabard-maker), [Wago](https://addons.wago.io/addons/aNDDy2No) or from the [Releases](../../releases) page. Public beta: versions are `0.x.y-beta`.
 
 ## Highlights
 
