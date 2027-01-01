@@ -84,3 +84,5 @@ The release workflow runs the lint and the tests, checks that the changelog name
 
 - in `TabardMaker.toc`, the two project numbers: `## X-Curse-Project-ID:` and `## X-Wago-ID:`;
 - in the repository's secrets, `CF_API_TOKEN` and `WAGO_API_TOKEN`.
+
+If only Wago missed a release, run the "Publish on Wago only" workflow with its tag. Running the release again would send CurseForge a second copy.
