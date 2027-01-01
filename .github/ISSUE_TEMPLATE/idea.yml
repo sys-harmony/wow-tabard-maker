@@ -1,0 +1,17 @@
+name: Idea
+description: Something missing, an emblem in the wrong theme, or a better word in your language.
+labels: [idea]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+      description: What you would like to do, and what stops you today.
+    validations:
+      required: true
+  - type: input
+    id: language
+    attributes:
+      label: Client language
+      description: If it is about a word.
+      placeholder: deDE

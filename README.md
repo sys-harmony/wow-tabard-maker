@@ -1,0 +1,54 @@
+<p align="center">
+  <img src="docs/images/banner.png" alt="Tabard Maker: guild tabards, tried on your own character" width="900">
+</p>
+
+<p align="center">
+  <a href="https://github.com/sys-harmony/wow-tabard-maker/actions/workflows/tests.yml"><img src="https://github.com/sys-harmony/wow-tabard-maker/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
+  <a href="https://github.com/sys-harmony/wow-tabard-maker/releases"><img src="https://img.shields.io/github/v/release/sys-harmony/wow-tabard-maker?include_prereleases&sort=semver" alt="Latest release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/sys-harmony/wow-tabard-maker" alt="MIT license"></a>
+</p>
+
+**Tabard Maker** designs guild tabards for **World of Warcraft: Forever**, anywhere in the world, and shows them on your own character. Every emblem, border and color is in sight, three ideas can stand side by side, and a click proposes one to the guild. Nothing else, and in 9 languages.
+
+Get it from the [Releases](../../releases) page. Public beta: versions are `0.x.y-beta`.
+
+## Highlights
+
+- **The player's own character.** The addon creates a model of the kind the game uses at the tabard vendor, and steers it to any design by reading back the textures it wears. If the client refuses, the tabard is shown flat instead of an empty frame ([`Mannequin.lua`](TabardMaker/Mannequin.lua)).
+- **The client's own art.** No picture of an emblem is shipped: the addon only holds the numbers of the game's textures, in a dozen regular stretches instead of 7,000 entries. [`data.py`](tools/data.py) writes them from the game's tables and stops if a new build breaks the rule ([`Data.lua`](TabardMaker/Data.lua)).
+- **Proposals anyone can read.** A shared tabard is a plain chat line, `[Tabard Maker: 43.6.4.13.28 Dragon]`. It turns into a link for players who have the addon, whatever their language, and stays a usable code for the others ([`Share.lua`](TabardMaker/Share.lua)).
+- **Random that looks like something.** Locked parts stay, and the emblem must stand out on the cloth ([`Design.lua`](TabardMaker/Design.lua)).
+- **The vendor's rules.** The design goes to the game's own window, and only the game's Accept button can buy ([`Vendor.lua`](TabardMaker/Vendor.lua)).
+- **Forever's rules.** Chat lines and names the game keeps secret are never read, and chat lockdowns are announced rather than hit.
+- **Tested in every client language.** A fake WoW client loads the addon from its TOC on Lua 5.1 and plays 9 scenarios in one game, in all 10 client languages. Its character loads slowly, moves step by step or never comes, to order. It also measures the window: nothing may overlap or stick out, in German or in Korean.
+
+## Repository layout
+
+| Path | Content |
+|---|---|
+| [`TabardMaker/`](TabardMaker) | The addon, exactly as players get it |
+| [`tests/`](tests) | Tests on Lua 5.1: a fake WoW client (`harness.lua`), the scenarios it plays (`scenarios/`) and their runner (`run.lua`) |
+| [`tools/`](tools) | `check.py`: validation of the emblems and translations; `data.py`: the game's textures and colors, from its tables |
+| [`docs/`](docs) | [Development guide](docs/development.md) (updating the data, translating, releasing), the CurseForge and Wago page text, images |
+| [`.github/workflows/`](.github/workflows) | Lint and tests on every push; release on every tag |
+| `.luacheckrc`, `.pkgmeta` | Lint rules, and packaging rules for the BigWigs packager |
+
+## Development
+
+```sh
+luacheck .                # lint
+python3 tools/check.py    # emblems and translations
+lua5.1 tests/run.lua      # the test scenarios, in every client language
+```
+
+**Releases** are cut by pushing a tag. The release workflow runs the lint and the tests on the tagged commit, then the [BigWigs packager](https://github.com/BigWigsMods/packager) publishes the zip. The version number comes from the tag; what changed is in [`TabardMaker/CHANGELOG.md`](TabardMaker/CHANGELOG.md).
+
+## Bugs and ideas
+
+Open an [issue](../../issues/new/choose): a bug form, and one for ideas.
+
+## License
+
+[MIT](LICENSE) © sys-harmony, for the code and the logo.
+
+The emblems, borders and colors belong to Blizzard Entertainment. The addon displays them from the player's own game: none of them is in this repository or in the zip, only their numbers. World of Warcraft is a trademark of Blizzard Entertainment; this fan project is not affiliated with or endorsed by Blizzard. No code, text or image comes from another addon.
