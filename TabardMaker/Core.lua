@@ -11,6 +11,7 @@ local DEFAULTS = {
     showMinimap = true, minimapAngle = 160,
     sound = true,
     collect = true,    -- keep the tabards proposed in the chat
+    replace = true,    -- stand in for the game's window at the tabard vendor
     looks = {},        -- [1-3] = code: the three tabards being worked on
     look = 1,          -- the one the choices apply to
     compare = false,   -- the three side by side
@@ -83,17 +84,15 @@ end
 local function Debug()
     local version, build, _, interface = GetBuildInfo()
     print(("Tabard Maker debug: %s.%s (%s) %s"):format(version, build, interface, GetLocale()))
-    local figure = TabardMakerFrame and TabardMakerFrame.stage.figures[1]
-    local model = figure and figure.model
-    if not model then return print("  no model:", figure and "this client refused to create it" or "open the window first") end
-    print("  state:", model.state or "loading", "tries:", model.tries, "visible:", model:IsVisible())
-    print("  wanted:", ns.ToCode(model.design))
-    local worn = ns.ReadModel(model)
-    for part = 1, 5 do worn[part] = worn[part] and worn[part] + 1 or "?" end
-    print("  worn:", table.concat(worn, "."))
-    for _, method in ipairs({ "GetUpperBackgroundFileName", "GetLowerBackgroundFileName", "GetUpperEmblemFile",
-                              "GetLowerEmblemFile", "GetUpperBorderFile", "GetLowerBorderFile", "IsGuildTabard" }) do
-        print("  " .. method .. ":", tostring(model[method] and model[method](model)))
+    print("  design:", ns.ToCode(ns.Current()))
+    print("  vendor:", ns.AtVendor())
+    if ns.AtVendor() then
+        local worn = ns.ReadModel(TabardModel)
+        for part = 1, 5 do worn[part] = worn[part] and worn[part] + 1 or "?" end
+        print("  worn:", table.concat(worn, "."))
+        for _, method in ipairs({ "GetUpperBackgroundFileName", "GetUpperEmblemFile", "GetUpperBorderFile", "IsGuildTabard" }) do
+            print("  " .. method .. ":", tostring(TabardModel[method] and TabardModel[method](TabardModel)))
+        end
     end
     local guild = ns.GuildDesign()
     print("  guild:", guild and ns.ToCode(guild) or "none")

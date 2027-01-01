@@ -23,12 +23,15 @@ globals = {
 -- The WoW API the addon reads. A name missing here is either new API to add,
 -- or a typo.
 read_globals = {
-    "CANCEL", "C_ChatInfo", "C_GuildInfo", "ChatFrameUtil", "CreateColor", "CreateFrame", "CreateSettingsButtonInitializer",
+    "CANCEL", "C_AddOns", "C_ChatInfo", "C_GuildInfo", "ChatFrameUtil", "CreateColor", "CreateFrame", "CreateSettingsButtonInitializer",
     "C_Timer", "DEFAULT_CHAT_FRAME", "EventRegistry", "GameTooltip", "GameTooltip_AddBlankLineToTooltip",
     "GameTooltip_AddInstructionLine", "GameTooltip_AddNormalLine", "GameTooltip_SetTitle", "GetBuildInfo",
-    "GetCursorPosition", "GetGuildTabardFiles", "GetLocale", "GetMinimapShape", "IsInGroup", "IsInGuild",
+    "GetCursorPosition", "GetGuildTabardFiles", "GetLocale", "GetMinimapShape", "GetMoneyString",
+    "GetTabardCreationCost", "HideUIPanel", "InCombatLockdown", "IsInGroup", "IsInGuild",
     "IsInRaid", "issecretvalue", "LE_PARTY_CATEGORY_INSTANCE", "MenuUtil", "Minimap", "NO", "OKAY",
-    "PlaySound", "Settings", "SOUNDKIT", "StaticPopup_Show", "strtrim", "TabardFrame",
+    "PlaySound", "Settings", "SOUNDKIT", "StaticPopup_Show", "strtrim",
+    "TabardCharacterModelRotateLeftButton", "TabardCharacterModelRotateRightButton", "TabardFrame",
+    "TabardFrameAcceptButton", "TabardFrameGreetingText",
     "TabardFrame_UpdateTextures", "TabardMakerFrame", "TabardModel", "UIParent", "UISpecialFrames",
     "UnitGUID", "UnitIsFriend", "UnitIsPlayer", "UnitIsUnit", "UnitName", "wipe", "YES",
 }

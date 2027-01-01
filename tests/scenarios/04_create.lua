@@ -3,7 +3,7 @@ local T = ...
 local S, seen, ns, check, click = T.S, T.seen, T.ns, T.check, T.click
 local L = ns.L
 local window, stage = TabardMakerFrame, TabardMakerFrame.stage
-local pickers, model = window.pickers, stage.figures[1].model
+local pickers, dummy = window.pickers, stage.figures[1]
 
 local function choice(part, value)
     for _, tile in ipairs(pickers.choices) do if tile.part == part and tile.value == value then return tile end end
@@ -14,7 +14,7 @@ T.section("choosing")
 ns.SetDesign(ns.FromCode("1.1.1.1.1"))
 click(pickers.cells[6])
 click(choice(2, 14)); click(choice(3, 2)); click(choice(4, 16)); click(choice(5, 45))
-check(T.code() == "6.15.3.17.46" and T.worn(model) == T.code(), "five clicks make a tabard, worn at once")
+check(T.code() == "6.15.3.17.46" and T.wears(dummy) == T.code(), "five clicks make a tabard, worn at once")
 check(ns.db.looks[1] == T.code(), "and it is saved")
 check(chosen(pickers.cells) == 1 and chosen(pickers.choices) == 4, "the chosen ones have a frame")
 local r, g, b = ns.ColorOf(2, 14)
@@ -54,7 +54,7 @@ ns.SetDesign(ns.FromCode("11.1.1.1.1"))
 ns.SetDesign(ns.FromCode("11.1.1.1.1"))
 check(not window.Redo.enabled and window.Undo.enabled, "nothing to redo yet")
 click(window.Undo)
-check(T.code() == "10.1.1.1.1" and T.worn(model) == T.code(), "one step back, the same tabard twice counts once")
+check(T.code() == "10.1.1.1.1" and T.wears(dummy) == T.code(), "one step back, the same tabard twice counts once")
 click(window.Redo)
 check(T.code() == "11.1.1.1.1" and not window.Redo.enabled, "and forwards")
 click(window.Undo)
@@ -90,27 +90,31 @@ S.guild = true
 T.section("three tabards")
 click(stage.cards[2])
 ns.SetDesign(ns.FromCode("50.2.2.2.2"))
-check(ns.db.look == 2 and ns.db.looks[1] == "43.6.4.13.28" and T.worn(model) == "50.2.2.2.2", "the second one leaves the first alone")
+check(ns.db.look == 2 and ns.db.looks[1] == "43.6.4.13.28" and T.wears(dummy) == "50.2.2.2.2", "the second one leaves the first alone")
 check(stage.cards[2].Chosen:IsShown() and not stage.cards[1].Chosen:IsShown(), "its card is framed")
 click(stage.cards[3], "RightButton")
 T.choose(L.COPY_HERE:format(L.LOOK:format("A")))
 check(ns.db.looks[3] == "43.6.4.13.28" and ns.db.look == 2, "one can be copied onto another")
 click(stage.Compare)
-T.wait(5)
 local figures = stage.figures
-check(ns.db.compare and figures[2].model:IsShown() and figures[3].model:IsShown(), "side by side, there are three characters")
-check(T.worn(figures[1].model) == ns.db.looks[1] and T.worn(figures[2].model) == ns.db.looks[2]
-    and T.worn(figures[3].model) == ns.db.looks[3], "each in its own tabard")
-T.drag(stage.Over, "LeftButton", 60, 0)
-check(figures[1].model.facing == figures[3].model.facing and figures[1].model.facing ~= 0, "they turn together")
-check(ns.db.look == 2, "which chooses nothing")
+check(ns.db.compare and figures[1]:IsShown() and figures[2]:IsShown() and figures[3]:IsShown(), "side by side, there are three dummies")
+check(T.wears(figures[1]) == ns.db.looks[1] and T.wears(figures[2]) == ns.db.looks[2]
+    and T.wears(figures[3]) == ns.db.looks[3], "each in its own tabard")
+local edge = T.Rect(stage)
+for i, figure in ipairs(figures) do
+    local left, _, right = T.Rect(figure)
+    local cardLeft, _, cardRight = T.Rect(stage.cards[i])
+    check(left >= edge and (left + right) / 2 == (cardLeft + cardRight) / 2, "above its own card, without covering the last one")
+    edge = right
+end
+click(stage.Turn)
+check(figures[1].cloth[1][2].coords[1] > .99 and figures[3].cloth[1][2].coords[1] > .99, "they turn together")
+click(stage.Turn)
 stage.Over.GetLeft = function() return 100 end
-S.cursorX = 100 + 384 / 2 + 112
+S.cursorX = 100 + 384 / 2 + 131
 T.drag(stage.Over, "LeftButton", 0, 0)
-check(ns.db.look == 3, "a click on a character chooses its tabard")
+check(ns.db.look == 3, "a click on a dummy chooses its tabard")
 click(stage.Compare)
-check(not figures[2].model:IsShown() and not figures[3].model:IsShown(), "and back to one")
-T.wait(5)
-check(T.worn(figures[1].model) == ns.db.looks[3], "the chosen one")
+check(figures[1]:IsShown() and not figures[2]:IsShown() and not figures[3]:IsShown(), "and back to one")
+check(T.wears(figures[1]) == ns.db.looks[3], "the chosen one")
 click(stage.cards[1])
-ns.view.facing = 0

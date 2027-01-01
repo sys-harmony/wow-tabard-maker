@@ -1,99 +1,100 @@
--- Tabard Maker - Mannequin: the player's character in 3D, wearing any tabard
+-- Tabard Maker - Mannequin: a tailor's dummy that wears any tabard
 local ADDON, ns = ...
 
--- The game has a model made for this, TabardModel, which its own window uses at the tabard vendor.
--- It has no "set": CycleVariation(part, steps) moves a part forwards or backwards, and the files of
--- the cloth tell where it stands.
-local COUNTS = ns.COUNTS
-local TRIES, PAUSE = 30, .1   -- the character takes a moment to load
+-- The game puts a chosen design on a character at the tabard vendor only. The dummy is our own drawing,
+-- 256 wide and 512 high, and wears the game's own textures, cut out by a mask.
+local MEDIA = "Interface\\AddOns\\TabardMaker\\Media\\"
+local WIDE, HIGH = 256, 512
 
--- What the model wears now. Parts it does not tell are missing.
-function ns.ReadModel(model)
-    local design = {}
-    for _, method in ipairs({ "GetUpperBackgroundFileName", "GetUpperEmblemFile", "GetUpperBorderFile" }) do
-        if model[method] then ns.ReadFile(design, model[method](model)) end
-    end
-    return design
-end
+-- A file of the game goes around the body: the front in its left half, from the middle of the chest to the
+-- side, then the back, from the side to the spine. Each half of the dummy shows the same in a mirror.
+local FILE = 512
+local BACKGROUND, BORDER, EMBLEM = 1, 2, 3
+-- left, top, width, height on the right half of the dummy, and what is seen there in the file:
+-- inner and outer distance from the middle at the top, the same at the bottom, top and bottom (0 to 1).
+local FRONT = {
+    upper = { 0, 66, 118, 140, 1, 256, 1, 256, 0, 1 },
+    lower = { 0, 206, 118, 70, 1, 256, 1, 256, 0, 1 },
+    skirt = { 0, 270, 86, 160, 1, 169, 1, 169, .56, .98 },
+    hem = { 38, 270, 48, 160, 175, 278, 111, 214, .33, 1 },   -- the side stripe, slanted like the skirt
+}
+local BACK = {
+    upper = { 0, 66, 118, 140, 1, 233, 1, 233, 0, 1 },
+    lower = { 0, 206, 118, 70, 1, 233, 1, 233, 0, 1 },
+    skirt = { 0, 270, 86, 160, 1, 169, 1, 169, .56, .98 },
+    hem = { 38, 270, 48, 160, 162, 265, 101, 204, .33, 1 },
+}
+-- Each piece shows the upper file of a layer (number + 1) or the lower one.
+local PIECES = {
+    { "upper", BACKGROUND, 1 }, { "lower", BACKGROUND, 0 }, { "skirt", BACKGROUND, 1 },
+    { "upper", BORDER, 1 }, { "lower", BORDER, 0 }, { "hem", BORDER, 1 },
+    { "upper", EMBLEM, 1 }, { "lower", EMBLEM, 0 },
+}
 
--- Moves one part to a value. First in one jump, then step by step for a game that only knows steps.
--- A part may not tell where it stands: some of the game's borders are blank.
-local function Steer(model, part, target)
-    local now = ns.ReadModel(model)[part]
-    if now and now ~= target then model:CycleVariation(part, target - now) end
-    for _ = 1, COUNTS[part] + 10 do
-        if ns.ReadModel(model)[part] == target then return true end
-        model:CycleVariation(part, 1)
-    end
-    return false
-end
-
--- Puts a design on a tabard model, ours or the vendor's. Returns whether all of it is there.
-function ns.PutOn(model, design)
-    local now = ns.ReadModel(model)
-    if not (now[ns.EMBLEM] and now[ns.BACKGROUND]) then return false end   -- still loading
-    local done = true
-    for part = 1, 5 do done = Steer(model, part, design[part]) and done end
-    return done
-end
-
-------------------------------------------------------------------------
--- Our own models
-------------------------------------------------------------------------
 local Mannequin = {}
 
-function Mannequin:Place()
-    self:SetRotation(ns.view.facing, false)
-    self:SetCamDistanceScale(ns.view.distance * (self.far or 1))
-    self:SetPosition(0, ns.view.x, ns.view.z)
-end
-
--- self.state: nil while the character loads, then "ready" or "refused".
-local function Try(self)
-    self.waiting = false
-    if not (self.design and self:IsVisible()) then return end
-    if ns.PutOn(self, self.design) then
-        self.state, self.tries = "ready", 0
-        self:Place()
-    elseif self.tries < TRIES then
-        self.tries, self.waiting = self.tries + 1, true
-        C_Timer.After(PAUSE, function() Try(self) end)
-        return
-    else
-        -- An emblem is there, if not all of the tabard: better than no character at all.
-        self.state = ns.ReadModel(self)[ns.EMBLEM] and "ready" or "refused"
-    end
-    if self.onState then self.onState() end
-end
-
-function Mannequin:Wear(design)
-    self.design = design
-    if not self.waiting then
-        self.tries = 0
-        Try(self)
+function Mannequin:SetDesign(design)
+    local files = { ns.BackgroundFile(design), ns.BorderFile(design), ns.EmblemFile(design) }
+    for i, piece in ipairs(PIECES) do
+        for _, texture in ipairs(self.cloth[i]) do texture:SetTexture(files[piece[2]] + piece[3]) end
     end
 end
 
--- The player changed clothes or shape, or this is the first time.
-function Mannequin:Reload()
-    self:SetUnit("player")
-    self:InitializeTabardColors()
-    if self.design then self:Wear(self.design) end
+function Mannequin:SetBehind(behind)
+    local function X(distance) return behind and 1 - distance / FILE or distance / FILE end
+    for i, piece in ipairs(PIECES) do
+        local p = (behind and BACK or FRONT)[piece[1]]
+        local inTop, outTop, inLow, outLow = X(p[5]), X(p[6]), X(p[7]), X(p[8])
+        local left, right = self.cloth[i][1], self.cloth[i][2]
+        left:SetTexCoord(outTop, p[9], outLow, p[10], inTop, p[9], inLow, p[10])
+        right:SetTexCoord(inTop, p[9], inLow, p[10], outTop, p[9], outLow, p[10])
+    end
+    self.Buckle:SetShown(not behind)
 end
 
--- nil when this game has no such model.
-function ns.CreateMannequin(parent, onState)
-    local made, model = pcall(CreateFrame, "TabardModel", nil, parent)
-    if not (made and model and model.CycleVariation) then return end
-    for name, method in pairs(Mannequin) do model[name] = method end
-    model.tries, model.onState = 0, onState
-    model:Hide()   -- until it has a tabard to wear
-    model:RegisterEvent("UNIT_MODEL_CHANGED")
-    model:RegisterEvent("DISPLAY_SIZE_CHANGED")
-    model:RegisterEvent("UI_SCALE_CHANGED")
-    model:SetScript("OnEvent", function(self, event, unit)
-        if self:IsVisible() and (event ~= "UNIT_MODEL_CHANGED" or unit == "player") then self:Reload() end
-    end)
-    model:SetScript("OnShow", model.Reload)
-    return model
+function Mannequin:Resize(height)
+    local scale = height / HIGH
+    self:SetSize(WIDE * scale, height)
+    for i, piece in ipairs(PIECES) do
+        local p = FRONT[piece[1]]
+        for side, texture in ipairs(self.cloth[i]) do
+            texture:SetSize(p[3] * scale, p[4] * scale)
+            if side == 1 then
+                texture:SetPoint("TOPRIGHT", self, "TOP", -p[1] * scale, -p[2] * scale)
+            else
+                texture:SetPoint("TOPLEFT", self, "TOP", p[1] * scale, -p[2] * scale)
+            end
+        end
+    end
+    self.Buckle:SetSize(38 * scale, 38 * scale)
+    self.Buckle:SetPoint("CENTER", self, "TOP", 0, -285 * scale)
+end
+
+local function Picture(self, file, level)
+    local texture = self:CreateTexture(nil, "ARTWORK", nil, level)
+    texture:SetTexture(MEDIA .. file)
+    return texture
+end
+
+function ns.CreateMannequin(parent, height)
+    local self = CreateFrame("Frame", nil, parent)
+    for name, method in pairs(Mannequin) do self[name] = method end
+    Picture(self, "dummy-back", 0):SetAllPoints()
+    local mask = self:CreateMaskTexture()
+    mask:SetTexture(MEDIA .. "dummy-mask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+    mask:SetAllPoints()
+    self.cloth = {}
+    for i, piece in ipairs(PIECES) do
+        self.cloth[i] = {}
+        for side = 1, 2 do
+            local texture = self:CreateTexture(nil, "ARTWORK", nil, piece[2])
+            texture:AddMaskTexture(mask)
+            self.cloth[i][side] = texture
+        end
+    end
+    Picture(self, "dummy-front", 4):SetAllPoints()
+    self.Buckle = Picture(self, "dummy-buckle", 5)
+    self:Resize(height)
+    self:SetBehind(false)
+    return self
 end

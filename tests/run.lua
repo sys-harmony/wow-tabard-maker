@@ -5,7 +5,7 @@
 --   lua5.1 tests/run.lua           all 10 client languages
 --   lua5.1 tests/run.lua frFR      one language, with the full log
 local LOCALES = { "enUS", "frFR", "deDE", "esES", "esMX", "itIT", "ptBR", "ruRU", "koKR", "zhTW" }
-local SCENARIOS = { "01_login", "02_designs", "03_window", "04_create", "05_wardrobe", "06_share", "07_vendor", "08_options", "09_refused" }
+local SCENARIOS = { "01_login", "02_designs", "03_window", "04_create", "05_wardrobe", "06_share", "07_vendor", "08_options", "09_game_window" }
 local print = print   -- the harness replaces the global one
 local here = arg[0]:match("^(.*)[/\\]") or "."
 local addonDir = here .. "/../TabardMaker/"

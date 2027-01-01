@@ -9,6 +9,7 @@ local category
 local settings = {}   -- registered settings, by saved key
 
 local OPTIONS = {
+    { key = "replace",     label = "OPT_REPLACE", default = true },
     { key = "collect",     label = "OPT_COLLECT", default = true },
     { key = "sound",       label = "OPT_SOUND",   default = true },
     { key = "showMinimap", label = "OPT_MINIMAP", default = true, onChange = function() ns.UpdateMinimapButton() end },

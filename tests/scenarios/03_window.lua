@@ -1,4 +1,4 @@
--- Tabard Maker tests - the window: layout in this language, the character, the mouse.
+-- Tabard Maker tests - the window: the dummy, and the layout in this language.
 local T = ...
 local S, seen, ns, check, click, Rect = T.S, T.seen, T.ns, T.check, T.click, T.Rect
 local L = ns.L
@@ -15,56 +15,44 @@ ns.OpenWindow()
 check(window:IsShown(), "opening it twice does not close it")
 check(T.code() == "43.6.4.13.28", "the first time, it starts from the guild's tabard")
 
-T.section("the character")
+T.section("the dummy")
 local stage = window.stage
-local figure = stage.figures[1]
-check(#T.models == 2 and figure.model and not stage.figures[2], "one character, until more are needed")
-check(figure.model.state == nil and not stage.Message:IsShown(), "no message while it loads")
-T.wait(5)
-check(figure.model.state == "ready" and T.worn(figure.model) == T.code(), "it wears the tabard, from a blank border on")
-check(#S.timers == 0, "and nothing keeps running")
+local dummy = stage.figures[1]
+check(dummy:IsShown() and not stage.figures[2], "one dummy, until more are needed")
+check(T.wears(dummy) == T.code(), "it wears the tabard")
 ns.SetDesign(ns.FromCode("196.17.1.1.51"))
-check(T.worn(figure.model) == "196.17.1.1.51", "a change shows at once")
-figure.model.moves = 0
-ns.SetDesign(ns.FromCode("1.17.1.1.51"))
-check(figure.model.moves == 1, "in one move")
-S.model = "steps"
+check(T.wears(dummy) == "196.17.1.1.51", "a change shows at once")
+local masked, upper, lower = true, 0, 0
+for _, piece in ipairs(dummy.cloth) do
+    for _, texture in ipairs(piece) do
+        masked = masked and texture.mask ~= nil
+        if texture.texture % 2 == piece[1].texture % 2 then upper = upper + 1 else lower = lower + 1 end
+    end
+end
+check(masked and upper == 16 and lower == 0, "eight pieces of cloth, the same on both sides, all cut out")
+local function mirrored()   -- the left corners of one side are the right corners of the other
+    for _, piece in ipairs(dummy.cloth) do
+        local l, r = piece[1].coords, piece[2].coords
+        if l[1] ~= r[5] or l[3] ~= r[7] or l[5] ~= r[1] or l[7] ~= r[3] or l[2] ~= r[2] or l[4] ~= r[4] then return false end
+    end
+    return true
+end
+local function middle() return dummy.cloth[1][2].coords[1] end
+check(mirrored() and middle() < .01 and dummy.Buckle:IsShown(), "the front: the left part of the game's files")
+click(stage.Turn)
+check(mirrored() and middle() > .99 and not dummy.Buckle:IsShown(), "a button shows the back: the right part")
+click(stage.Turn)
+check(middle() < .01, "and the front again")
+local left, top, right, bottom = Rect(dummy)
+local x1, y1, x2, y2 = Rect(stage)
+check(left >= x1 and top >= y1 and right <= x2 and bottom <= y2, "it stands inside the stage")
+T.drag(stage.Over, "LeftButton", 60, 0)
+check(middle() < .01 and not stage.Over.scripts.OnUpdate[1], "a drag does nothing to a dummy")
+ns.ToggleWindow()
+ns.ToggleWindow()
+check(dummy:IsShown() and T.wears(dummy) == T.code(), "closed and opened again, all is there")
 ns.SetDesign(ns.FromCode("150.9.5.3.20"))
-check(T.worn(figure.model) == "150.9.5.3.20", "or step by step when the game wants it")
-S.model = "works"
-T.fire("UNIT_MODEL_CHANGED", "target")
-check(figure.model.loading == 0, "another player's clothes change nothing")
-T.fire("UNIT_MODEL_CHANGED", "player")
-check(figure.model.loading > 0, "the player's own clothes reload the character")
-T.wait(5)
-check(T.worn(figure.model) == T.code(), "which gets its tabard back")
-ns.ToggleWindow()
-T.fire("UNIT_MODEL_CHANGED", "player")
-check(figure.model.loading == 0, "nothing to do while the window is closed")
-ns.ToggleWindow()
-T.wait(5)
-check(figure.model.state == "ready" and T.worn(figure.model) == T.code(), "opened again, all is there")
-
-T.section("the mouse")
-T.drag(stage.Over, "LeftButton", 40, 0)
-check(figure.model.facing > 0, "a drag turns the character")
-T.drag(stage.Over, "LeftButton", -100, 0)
-check(figure.model.facing > math.pi, "the other way too")
-click(stage.Turn)
-local first = figure.model.facing
-click(stage.Turn)
-check(math.abs(math.cos(first) - math.cos(figure.model.facing)) == 2, "a button shows its front, then its back")
-ns.view.facing = 0
-T.drag(stage.Over, "RightButton", 30, 20)
-check(figure.model.at[2] > 0 and figure.model.at[3] > 0, "a right drag moves it")
-T.drag(stage.Over, "RightButton", 9000, -9000)
-check(figure.model.at[2] == 1 and figure.model.at[3] == -1.5, "but never out of sight")
-local distance = figure.model.distance
-T.run(stage.Over, "OnMouseWheel", 1)
-check(figure.model.distance < distance, "the wheel comes closer")
-for _ = 1, 40 do T.run(stage.Over, "OnMouseWheel", -1) end
-check(figure.model.distance == 1.6, "and goes back, up to a point")
-ns.view.distance, ns.view.x, ns.view.z = .9, 0, 0
+check(#S.timers == 0, "and nothing runs on its own")
 
 T.section("layout")
 local parts = {}
@@ -109,13 +97,12 @@ click(window.tabs[1])
 
 T.section("texts in their place")
 local function fits(w, text, size, room) check(T.TextWidth(text, size) <= room, text:sub(1, 40) .. " fits in its " .. room) end
-for _, button in ipairs({ stage.Turn, stage.Compare, window.Random, window.Save, window.Share, stage.Vendor }) do
+for _, button in ipairs({ stage.Turn, stage.Compare, window.Random, window.Save, window.Share, stage.Vendor, stage.Game }) do
     fits(button, button.text, 12, button.width - 12)
 end
 fits(stage.Compare, L.ONE, 12, stage.Compare.width - 12)
 for _, tab in ipairs(window.tabs) do fits(tab, tab.Name.text .. (tab.name == "received" and " (60)" or ""), 12, tab.width - 4) end
-fits(stage.Hint, L.HINT_STAGE, 10, 2 * 340)
-fits(stage.Message, L.REFUSED, 12, 3 * 320)
+fits(stage.Buy, L.BUY:format("999g 99s"), 12, stage.Buy.width - 12)
 fits(wardrobe.Code, L.PASTE, 10, 350)
 for _, key in ipairs({ "EMPTY_SAVED", "EMPTY_RECEIVED" }) do fits(wardrobe.Empty, L[key], 12, 4 * 300) end
 for i = 1, 3 do fits(stage.cards[i], ("ABC"):sub(i, i), 12, 40) end

@@ -16,8 +16,9 @@ local S = {
     guild = true, canSpeak = true, group = nil,   -- group: "party", "raid" or "instance"
     target = nil,                                 -- { name =, realm =, friend =, player = }
     crest = nil,                                  -- what C_GuildInfo tells of the guild's tabard
-    model = "works",   -- the 3D model: "works", "steps" (ignores jumps) or "refuses"
+    model = "works",   -- the vendor's 3D model: "works" or "steps" (ignores jumps)
     worn = { 10, 3, 7, 1, 20 },                   -- what a new model wears; border 7 is a blank texture
+    combat = false, addons = {},                  -- addons: [name] = true for the other ones that are loaded
     timers = {},
 }
 local seen = { said = {}, typed = {}, chat = {}, printed = {}, sounds = {}, tooltip = {}, menu = {}, settings = {} }
@@ -75,6 +76,18 @@ function Widget:GetHeight() return self.height end
 function Widget:GetCenter() return 1000, 700 end
 function Widget:GetEffectiveScale() return 1 end
 function Widget:GetParent() return self.parent end
+function Widget:SetParent(parent)
+    for i, child in ipairs(self.parent.children) do if child == self then table.remove(self.parent.children, i) break end end
+    self.parent = parent
+    table.insert(parent.children, self)
+end
+function Widget:GetChildren()
+    local frames = {}
+    for _, child in ipairs(self.children) do if child.kind ~= "Texture" and child.kind ~= "FontString" and child.kind ~= "MaskTexture" then frames[#frames + 1] = child end end
+    return unpack(frames)
+end
+function Widget:GetSize() return self.width, self.height end
+function Widget:GetNumPoints() return #self.points end
 function Widget:SetPoint(point, a, b, c, d)
     local relative, relativePoint, x, y = self.parent, point, 0, 0
     if type(a) == "table" then
@@ -103,7 +116,9 @@ local function Only(kinds, name, fn)
     end
 end
 local FRAMES = "Frame Button EditBox EventFrame TabardModel"
-for _, name in ipairs({ "SetToplevel", "SetClampedToScreen", "EnableMouse", "SetMovable", "EnableMouseWheel",
+Only(FRAMES, "EnableMouse", function(self, on) assert(type(on) == "boolean"); self.mouse = on end)
+Only(FRAMES, "IsMouseEnabled", function(self) if self.mouse == nil then return self.kind == "Button" end return self.mouse end)
+for _, name in ipairs({ "SetToplevel", "SetClampedToScreen", "SetMovable", "EnableMouseWheel",
                         "RegisterForDrag", "StartMoving", "StopMovingOrSizing" }) do
     Only(FRAMES, name, function() end)
 end
@@ -124,10 +139,22 @@ for _, state in ipairs({ "Normal", "Pushed", "Disabled", "Highlight" }) do
         self[state:lower() .. "Texture"] = file
     end)
 end
-Only("Button EditBox", "SetEnabled", function(self, on) assert(type(on) == "boolean"); self.enabled = on end)
+Only("Button EditBox", "SetEnabled", function(self, on)
+    assert(type(on) == "boolean")
+    if on == self.enabled then return end
+    self.enabled = on
+    run(self, on and "OnEnable" or "OnDisable")
+end)
+Only("Button EditBox", "IsEnabled", function(self) return self.enabled end)
+Only("Button", "Click", function(self) if self.enabled then run(self, "OnClick", "LeftButton") end end)
 Only("Button", "LockHighlight", function() end)
 Only("Button", "UnlockHighlight", function() end)
-Only("Texture", "SetTexture", function(self, file) self.texture = file end)
+Only("Texture MaskTexture", "SetTexture", function(self, file, wrapX, wrapY)
+    assert(self.kind == "Texture" or wrapX and wrapX == wrapY, "a mask must not repeat itself")
+    self.texture = file
+end)
+Only(FRAMES, "CreateMaskTexture", function(self) return New("MaskTexture", self) end)
+Only("Texture", "AddMaskTexture", function(self, mask) assert(mask.kind == "MaskTexture"); self.mask = mask end)
 Only("Texture", "SetColorTexture", function(self, r, g, b, a) self.color = { r, g, b, a } end)
 Only("Texture", "SetVertexColor", function(self, r, g, b) self.vertex = { r, g, b } end)
 function CreateColor(r, g, b, a) return { r, g, b, a } end
@@ -135,9 +162,11 @@ Only("Texture", "SetGradient", function(self, way, low, high)
     assert(way == "VERTICAL" or way == "HORIZONTAL")
     self.gradient = { low, high }
 end)
-Only("Texture", "SetTexCoord", function(self, l, r, t, b)
-    assert(l >= 0 and l <= 1 and r >= 0 and r <= 1 and t >= 0 and b <= 1, "outside of the texture")
-    self.coords = { l, r, t, b }
+-- Left, right, top, bottom; or the corners: upper left x and y, lower left, upper right, lower right.
+Only("Texture", "SetTexCoord", function(self, ...)
+    self.coords = { ... }
+    assert(#self.coords == 4 or #self.coords == 8)
+    for _, v in ipairs(self.coords) do assert(v >= 0 and v <= 1, "outside of the texture") end
 end)
 Only("FontString", "SetTextColor", function(self, r, g, b) self.color = { r, g, b } end)
 Only("FontString", "SetJustifyH", function() end)
@@ -148,10 +177,9 @@ Only("EditBox", "HighlightText", function(self) self.selected = true end)
 Only("EditBox", "SetFocus", function(self) self.focused = true end)
 Only("EditBox", "ClearFocus", function(self) self.focused = false end)
 
--- TabardModel: the character takes a moment to load, then tells its textures and moves them by steps.
+-- TabardModel, which only the game makes: it takes a moment to load, tells its textures and moves them by steps.
 local PARTS = { 196, 17, 10, 17, 51 }
-local models = {}
-local function Loaded(self) return S.model ~= "refuses" and self.unit == "player" and (self.loading or 0) == 0 and self:IsVisible() end
+local function Loaded(self) return self.unit == "player" end
 local function Border(v)
     if v[3] < 6 then return 180162 + 34 * v[3] + 2 * v[4] end
     return v[4] < 4 and 180366 + 8 * (v[3] - 6) + 2 * v[4] or 0
@@ -163,7 +191,10 @@ ModelFile("GetUpperBackgroundFileName", function(v) return 180060 + 2 * v[5] end
 ModelFile("GetUpperEmblemFile", function(v) return ns_EmblemFile(v) end)
 ModelFile("GetUpperBorderFile", function(v) return Border(v) end)
 Only("TabardModel", "IsGuildTabard", function() return true end)
-Only("TabardModel", "SetUnit", function(self, unit) self.unit, self.loading = unit, 2 end)
+Only("TabardModel", "SetUnit", function(self, unit)
+    self.unit, self.painted = unit, table.concat(self.values, ".")
+    run(self, "OnModelLoaded")
+end)
 Only("TabardModel", "InitializeTabardColors", function(self) self.values = { unpack(S.worn) } end)
 Only("TabardModel", "CycleVariation", function(self, part, delta)
     assert(PARTS[part] and delta % 1 == 0, "bad variation")
@@ -173,8 +204,7 @@ Only("TabardModel", "CycleVariation", function(self, part, delta)
     self.values[part] = (self.values[part] + delta) % PARTS[part]
 end)
 Only("TabardModel", "SetRotation", function(self, angle, animate) assert(animate == false); self.facing = angle end)
-Only("TabardModel", "SetCamDistanceScale", function(self, scale) assert(scale > 0); self.distance = scale end)
-Only("TabardModel", "SetPosition", function(self, x, y, z) self.at = { x, y, z } end)
+Only("TabardModel", "Save", function(self) seen.bought = table.concat(self.values, ".") end)
 
 -- Width of a text, close to the game's fonts: about half its size per letter, all of it for Asian signs.
 local function TextWidth(text, size)
@@ -220,14 +250,13 @@ local TEMPLATES = { PortraitFrameTemplate = "Frame", InputBoxInstructionsTemplat
                     UIPanelButtonTemplate = "Button", MinimalScrollBar = "EventFrame" }
 function CreateFrame(kind, name, parent, template)
     assert((" " .. FRAMES .. " "):find(" " .. kind .. " ", 1, true), "unknown frame type " .. tostring(kind))
-    assert(kind ~= "TabardModel" or S.model ~= "missing", "unknown frame type TabardModel")
+    assert(kind ~= "TabardModel", "two of them disturb each other, and they wear half a tabard away from the vendor")
     assert(not template or TEMPLATES[template] == kind, "wrong template " .. tostring(template))
     local f = New(kind, parent or false)
     f.template, f.name = template, name
     if template == "PortraitFrameTemplate" then for k, v in pairs(Portrait) do f[k] = v end end
     if template == "MinimalScrollBar" then for k, v in pairs(ScrollBar) do f[k] = v end; f.width = 8 end
     if template == "InputBoxInstructionsTemplate" then f.Instructions = New("FontString", f); f.Instructions.font = "GameFontHighlightSmall" end
-    if kind == "TabardModel" then models[#models + 1] = f end
     if name then _G[name] = f end
     return f
 end
@@ -273,7 +302,6 @@ local function wait(rounds)
     for _ = 1, rounds or 5 do
         local due = S.timers
         S.timers = {}
-        for _, model in ipairs(models) do model.loading = math.max(0, (model.loading or 0) - 1) end
         for _, fn in ipairs(due) do fn() end
     end
 end
@@ -362,10 +390,31 @@ local function typed(text)
     error("unknown command " .. command)
 end
 
--- The window of the tabard vendor
-TabardFrame = New("Frame", false); TabardFrame.shown = false
-TabardModel = CreateFrame("TabardModel", nil, TabardFrame)
+-- The window of the tabard vendor. Hiding it ends the visit.
+TabardFrame = New("Frame", false); TabardFrame.shown, TabardFrame.mouse = false, true
+TabardFrame:SetScript("OnHide", function() seen.visitsEnded = (seen.visitsEnded or 0) + 1 end)
+TabardModel = New("TabardModel", TabardFrame)
+TabardModel.mouse, TabardModel.level = false, 5
+TabardModel:SetSize(303, 317)
+TabardModel:SetPoint("BOTTOM", TabardFrame, "BOTTOM", 0, 38)
+TabardCharacterModelRotateLeftButton = New("Button", TabardModel)
+TabardCharacterModelRotateRightButton = New("Button", TabardModel)
+TabardFrameAcceptButton = New("Button", TabardFrame)
+TabardFrameAcceptButton:SetScript("OnClick", function() TabardModel:Save() end)
+TabardFrameGreetingText = New("FontString", TabardFrame)
+TabardFrameGreetingText.text = "Welcome! Choose the symbol and the colors of your guild."
 function TabardFrame_UpdateTextures() seen.vendorDrawn = (seen.vendorDrawn or 0) + 1 end
+function GetTabardCreationCost() return 100000 end
+function GetMoneyString(money) return money / 10000 .. "g" end
+function InCombatLockdown() return S.combat or false end
+function HideUIPanel(frame) assert(not S.combat, "an addon may not hide the game's windows in combat"); frame:Hide() end
+C_AddOns = { IsAddOnLoaded = function(name) return S.addons[name] or false end }
+-- The player talks to the vendor.
+local function visit()
+    TabardModel.unit = "player"
+    TabardModel:InitializeTabardColors()
+    TabardFrame:Show()
+end
 
 -- Tooltip, menus, popups
 GameTooltip = {
@@ -469,7 +518,7 @@ function print(...)
     for i = 1, select("#", ...) do words[i] = tostring(words[i]) end
     table.insert(seen.printed, table.concat(words, " "))
 end
-local T = { S = S, seen = seen, ns = ns, SECRET = SECRET, LOCALE = LOCALE, failures = 0, models = models,
+local T = { S = S, seen = seen, ns = ns, SECRET = SECRET, LOCALE = LOCALE, failures = 0, visit = visit,
             fire = fire, click = click, drag = drag, hover = hover, wait = wait, find = find, choose = choose, answer = answer,
             typed = typed, hear = hear, clickLink = clickLink, run = run, Rect = Rect, TextWidth = TextWidth }
 function T.popup() return popup end
@@ -478,7 +527,13 @@ function T.check(condition, what)
     if condition then realPrint("ok   " .. what) else T.failures = T.failures + 1; realPrint("FAIL " .. what) end
 end
 function T.last(list) return list[#list] end
--- The code of the tabard being worked on, and the one a model wears.
+-- The code of the tabard being worked on, the one the vendor's character wears (nil until it is painted),
+-- and the one a dummy wears.
 function T.code() return ns.ToCode(ns.Current()) end
-function T.worn(model) return ns.ToCode(model.values) end
+function T.worn(model) return model.painted == table.concat(model.values, ".") and ns.ToCode(model.values) or nil end
+function T.wears(dummy)
+    local design = {}
+    for _, piece in ipairs(dummy.cloth) do ns.ReadFile(design, piece[1].texture) end
+    return ns.ToCode(design)
+end
 return T

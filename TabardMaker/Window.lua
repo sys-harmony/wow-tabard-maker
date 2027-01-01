@@ -101,7 +101,10 @@ local function CreateWindow()
         ns.PlayKit("IG_CHARACTER_INFO_OPEN")
         ns.Refresh()
     end)
-    f:SetScript("OnHide", function() ns.PlayKit("IG_CHARACTER_INFO_CLOSE") end)
+    f:SetScript("OnHide", function()
+        ns.PlayKit("IG_CHARACTER_INFO_CLOSE")
+        ns.LeaveVendor()
+    end)
     local at = ns.db.position
     if type(at) == "table" and at[1] then
         f:SetPoint(at[1], UIParent, at[2], at[3], at[4])
