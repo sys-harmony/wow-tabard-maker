@@ -13,6 +13,10 @@
 
 Get it on [CurseForge](https://www.curseforge.com/wow/addons/tabard-maker), [Wago](https://addons.wago.io/addons/aNDDy2No) or from the [Releases](../../releases) page. Public beta: versions are `0.x.y-beta`.
 
+<p align="center">
+  <img src="docs/images/1-window.png" alt="The window: a character wearing the tabard, and every emblem, border and color beside it" width="720">
+</p>
+
 ## Highlights
 
 - **The player's own character.** The addon creates a model of the kind the game uses at the tabard vendor, and steers it to any design by reading back the textures it wears. If the client refuses, the tabard is shown flat instead of an empty frame ([`Mannequin.lua`](TabardMaker/Mannequin.lua)).
@@ -52,4 +56,4 @@ Open an [issue](../../issues/new/choose): a bug form, and one for ideas.
 
 [MIT](LICENSE) © sys-harmony, for the code and the logo.
 
-The emblems, borders and colors belong to Blizzard Entertainment. The addon displays them from the player's own game: none of them is in this repository or in the zip, only their numbers. World of Warcraft is a trademark of Blizzard Entertainment; this fan project is not affiliated with or endorsed by Blizzard. No code, text or image comes from another addon.
+The emblems, borders and colors belong to Blizzard Entertainment. The addon displays them from the player's own game: none of them is in this repository or in the zip, only their numbers. World of Warcraft is a trademark of Blizzard Entertainment; this fan project is not affiliated with or endorsed by Blizzard. No code, text or image comes from another addon. The symbols in the illustrations of `docs/images/` come from [Noto Emoji](https://github.com/googlefonts/noto-emoji) (SIL Open Font License).
